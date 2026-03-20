@@ -1,0 +1,537 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>个人工具导航站</title>
+  <!-- 引入Tailwind CSS 快速构建样式 -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- 引入Font Awesome 图标库 -->
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+  <!-- 自定义Tailwind配置 -->
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            primary: '#165DFF',
+            dark: '#121212',
+            light: '#f8fafc',
+          },
+          fontFamily: {
+            sans: ['Inter', 'system-ui', 'sans-serif'],
+          },
+        },
+      },
+      darkMode: 'class',
+    }
+  </script>
+  <style type="text/tailwindcss">
+    @layer utilities {
+      .content-auto {
+        content-visibility: auto;
+      }
+      .card-hover {
+        @apply transition-all duration-300 hover:shadow-lg hover:-translate-y-1 hover:border-primary;
+      }
+      .nav-active {
+        @apply bg-primary/10 text-primary border-l-4 border-primary;
+      }
+    }
+  </style>
+</head>
+<body class="bg-gray-50 dark:bg-dark text-gray-800 dark:text-gray-200 min-h-screen flex flex-col">
+  <!-- 顶部导航栏 -->
+  <header class="sticky top-0 z-50 bg-white dark:bg-gray-900 shadow-sm border-b border-gray-200 dark:border-gray-800">
+    <div class="container mx-auto px-4 py-3 flex items-center justify-between">
+      <!-- Logo区域 -->
+      <div class="flex items-center gap-2">
+        <button id="menuToggle" class="md:hidden text-xl p-2 rounded-md hover:bg-gray-100 dark:hover:bg-gray-800">
+          <i class="fas fa-bars"></i>
+        </button>
+        <a href="#" class="text-xl font-bold text-primary flex items-center gap-2">
+          <i class="fas fa-toolbox"></i>
+          <span>工具导航</span>
+        </a>
+      </div>
+
+      <!-- 搜索框 -->
+      <div class="relative w-full max-w-xl mx-4 hidden sm:block">
+        <input
+          id="searchInput"
+          type="text"
+          placeholder="搜索工具/网站..."
+          class="w-full px-4 py-2 pl-10 rounded-lg border border-gray-200 dark:border-gray-700 bg-gray-50 dark:bg-gray-800 focus:outline-none focus:ring-2 focus:ring-primary/30"
+        >
+        <i class="fas fa-search absolute left-3 top-1/2 -translate-y-1/2 text-gray-400"></i>
+      </div>
+
+      <!-- 功能按钮 -->
+      <div class="flex items-center gap-2">
+        <button id="mobileSearchToggle" class="sm:hidden text-xl p-2 rounded-md hover:bg-gray-100 dark:hover:bg-gray-800">
+          <i class="fas fa-search"></i>
+        </button>
+        <button id="themeToggle" class="text-xl p-2 rounded-md hover:bg-gray-100 dark:hover:bg-gray-800">
+          <i class="fas fa-moon dark:hidden"></i>
+          <i class="fas fa-sun hidden dark:inline"></i>
+        </button>
+      </div>
+    </div>
+    <!-- 移动端搜索框 -->
+    <div id="mobileSearch" class="sm:hidden px-4 pb-3 hidden">
+      <input
+        id="mobileSearchInput"
+        type="text"
+        placeholder="搜索工具/网站..."
+        class="w-full px-4 py-2 pl-10 rounded-lg border border-gray-200 dark:border-gray-700 bg-gray-50 dark:bg-gray-800 focus:outline-none focus:ring-2 focus:ring-primary/30"
+      >
+      <i class="fas fa-search absolute left-7 top-[4.5rem] -translate-y-1/2 text-gray-400"></i>
+    </div>
+  </header>
+
+  <!-- 主内容区域 -->
+  <main class="flex-1 container mx-auto px-4 flex flex-col md:flex-row gap-6 py-6">
+    <!-- 侧边栏分类导航 -->
+    <aside id="sidebar" class="fixed inset-y-0 left-0 z-40 w-64 bg-white dark:bg-gray-900 border-r border-gray-200 dark:border-gray-800 transform -translate-x-full md:translate-x-0 transition-transform duration-300 md:static md:h-auto pt-20 md:pt-0">
+      <nav class="sticky top-24 flex flex-col gap-1 p-4 h-full overflow-y-auto">
+        <div class="text-sm font-semibold text-gray-500 dark:text-gray-400 uppercase mb-2 px-3">导航分类</div>
+        <a href="javascript:;" data-category="all" class="nav-item nav-active rounded-md px-3 py-2 flex items-center gap-3 font-medium">
+          <i class="fas fa-th-large w-5 text-center"></i>
+          <span>全部</span>
+        </a>
+        <!-- 分类会通过JS动态生成 -->
+        <div id="categoryList"></div>
+      </nav>
+    </aside>
+
+    <!-- 遮罩层（移动端） -->
+    <div id="overlay" class="fixed inset-0 bg-black/50 z-30 hidden md:hidden""></div>
+
+    <!-- 工具卡片主区域 -->
+    <div class="flex-1">
+      <div id="categoryTitle" class="text-2xl font-bold mb-6">全部工具</div>
+      <div id="toolList" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4">
+        <!-- 工具卡片通过JS动态生成 -->
+      </div>
+      <div id="emptyTip" class="hidden py-20 text-center text-gray-500">
+        <i class="fas fa-search-minus text-4xl mb-3"></i>
+        <p>未找到相关工具/网站，换个关键词试试吧</p>
+      </div>
+    </div>
+  </main>
+
+  <!-- 页脚 -->
+  <footer class="bg-white dark:bg-gray-900 border-t border-gray-200 dark:border-gray-800 py-6">
+    <div class="container mx-auto px-4 text-center text-gray-500 dark:text-gray-400 text-sm">
+      <p>© 2024 个人工具导航站 | 本网站仅做导航展示，不提供任何资源存储与下载服务</p>
+    </div>
+  </footer>
+
+  <script>
+    // ===================== 1. 工具数据源（核心，仅需修改这里即可更新内容） =====================
+    const toolData = [
+      // 实用工具分类
+      {
+        category: '实用工具',
+        name: '今日热榜',
+        desc: '全网热点资讯一站式查看',
+        link: '#',
+        icon: 'fa-fire'
+      },
+      {
+        category: '实用工具',
+        name: '高德得图',
+        desc: '高清地图导航查询',
+        link: 'https://ditu.amap.com/',
+        icon: 'fa-map-marked-alt'
+      },
+      {
+        category: '实用工具',
+        name: '微信文件助手',
+        desc: '微信文件便捷管理工具',
+        link: 'https://filehelper.weixin.qq.com/',
+        icon: 'fa-file'
+      },
+      {
+        category: '实用工具',
+        name: '临时邮箱',
+        desc: '一次性匿名临时邮箱',
+        link: '#',
+        icon: 'fa-envelope'
+      },
+      {
+        category: '实用工具',
+        name: '网络诊断',
+        desc: '网络状态在线检测工具',
+        link: '#',
+        icon: 'fa-network-wired'
+      },
+      {
+        category: '实用工具',
+        name: '二维码生成',
+        desc: '在线二维码生成与解析',
+        link: '#',
+        icon: 'fa-qrcode'
+      },
+      {
+        category: '实用工具',
+        name: '文档转换',
+        desc: '全格式文档在线转换工具',
+        link: '#',
+        icon: 'fa-file-pdf'
+      },
+      {
+        category: '实用工具',
+        name: '视频无水印',
+        desc: '短视频无水印解析下载',
+        link: '#',
+        icon: 'fa-video'
+      },
+      // 影视资源分类
+      {
+        category: '影视资源',
+        name: '低端影视',
+        desc: '以海外影视资源为主的老牌网站',
+        link: '#',
+        icon: 'fa-film'
+      },
+      {
+        category: '影视资源',
+        name: '青禾影视',
+        desc: '海量高清视频在线观看',
+        link: '#',
+        icon: 'fa-film'
+      },
+      {
+        category: '影视资源',
+        name: '茉小影',
+        desc: '海量高清视频在线观看',
+        link: '#',
+        icon: 'fa-film'
+      },
+      {
+        category: '影视资源',
+        name: '努努影院',
+        desc: '免费在线影院',
+        link: '#',
+        icon: 'fa-film'
+      },
+      {
+        category: '影视资源',
+        name: '影视工厂',
+        desc: '免费观看全网影视剧的综合影视网站',
+        link: '#',
+        icon: 'fa-film'
+      },
+      {
+        category: '影视资源',
+        name: '在线之家',
+        desc: '海外资源为主的老牌知名影视网站',
+        link: '#',
+        icon: 'fa-film'
+      },
+      // 动漫番剧分类
+      {
+        category: '动漫番剧',
+        name: '樱花动漫',
+        desc: '完全免费、高速播放、更新及时的在线动漫站',
+        link: '#',
+        icon: 'fa-tv'
+      },
+      {
+        category: '动漫番剧',
+        name: '番茶屋',
+        desc: '日番、国番、美番在线观看的动漫站',
+        link: '#',
+        icon: 'fa-tv'
+      },
+      {
+        category: '动漫番剧',
+        name: '花子动漫',
+        desc: '提供日本动漫免费在线观看的网站',
+        link: '#',
+        icon: 'fa-tv'
+      },
+      {
+        category: '动漫番剧',
+        name: '动漫窝',
+        desc: '提供国漫、日漫、美漫的在线追番网站',
+        link: '#',
+        icon: 'fa-tv'
+      },
+      {
+        category: '动漫番剧',
+        name: 'Anime1.me',
+        desc: '日番神器：界面简洁、更新速度快的日本动漫网站',
+        link: '#',
+        icon: 'fa-tv'
+      },
+      // 音乐听歌分类
+      {
+        category: '音乐听歌',
+        name: '洛雪音乐',
+        desc: '支持Windows、macOS、Android三端的音乐播放器',
+        link: '#',
+        icon: 'fa-music'
+      },
+      {
+        category: '音乐听歌',
+        name: '音狐音乐',
+        desc: '支持五大平台曲库搜索的歌曲APP',
+        link: '#',
+        icon: 'fa-music'
+      },
+      {
+        category: '音乐听歌',
+        name: '铜钟',
+        desc: '一个纯粹的音乐网站，专注在线听歌',
+        link: '#',
+        icon: 'fa-music'
+      },
+      {
+        category: '音乐听歌',
+        name: 'YesPlayMusic',
+        desc: '高颜值的网易云第三方播放器',
+        link: '#',
+        icon: 'fa-music'
+      },
+      {
+        category: '音乐听歌',
+        name: 'MusicFree',
+        desc: '开源、免费、无广告、可定制化的全网听歌神器',
+        link: '#',
+        icon: 'fa-music'
+      },
+      // 阅读电子书分类
+      {
+        category: '阅读电子书',
+        name: '安娜的档案',
+        desc: '世界上最大的开源、开放数据图书馆',
+        link: '#',
+        icon: 'fa-book'
+      },
+      {
+        category: '阅读电子书',
+        name: '书格',
+        desc: '自由开放的古籍数字图书馆',
+        link: '#',
+        icon: 'fa-book'
+      },
+      {
+        category: '阅读电子书',
+        name: '鸠摩搜索',
+        desc: '电子书、文档搜索引擎',
+        link: '#',
+        icon: 'fa-book'
+      },
+      {
+        category: '阅读电子书',
+        name: 'SoBooks',
+        desc: '免费电子书（网盘）下载平台',
+        link: '#',
+        icon: 'fa-book'
+      },
+      {
+        category: '阅读电子书',
+        name: '电子书之家',
+        desc: '提供全网电子书、小说免费下载的电子书网站',
+        link: '#',
+        icon: 'fa-book'
+      },
+      // 在线游戏分类
+      {
+        category: '在线游戏',
+        name: 'FreeGame.com',
+        desc: '数十款免费的在线网页游戏平台',
+        link: '#',
+        icon: 'fa-gamepad'
+      },
+      {
+        category: '在线游戏',
+        name: 'Flash保存计划',
+        desc: '提供上万款Flash游戏资源的网站',
+        link: '#',
+        icon: 'fa-gamepad'
+      },
+      {
+        category: '在线游戏',
+        name: '在线DOS游戏',
+        desc: '近2000款在线DOS游戏的网站',
+        link: '#',
+        icon: 'fa-gamepad'
+      },
+      {
+        category: '在线游戏',
+        name: '老游戏在线玩',
+        desc: '提供数千种经典老游戏的网页版资源',
+        link: '#',
+        icon: 'fa-gamepad'
+      },
+    ];
+
+    // ===================== 2. 核心功能逻辑 =====================
+    // 获取DOM元素
+    const categoryList = document.getElementById('categoryList');
+    const toolList = document.getElementById('toolList');
+    const categoryTitle = document.getElementById('categoryTitle');
+    const emptyTip = document.getElementById('emptyTip');
+    const searchInput = document.getElementById('searchInput');
+    const mobileSearchInput = document.getElementById('mobileSearchInput');
+    const menuToggle = document.getElementById('menuToggle');
+    const mobileSearchToggle = document.getElementById('mobileSearchToggle');
+    const sidebar = document.getElementById('sidebar');
+    const overlay = document.getElementById('overlay');
+    const mobileSearch = document.getElementById('mobileSearch');
+    const themeToggle = document.getElementById('themeToggle');
+    const navItems = document.getElementsByClassName('nav-item');
+
+    // 提取所有不重复的分类
+    const categories = [...new Set(toolData.map(item => item.category))];
+
+    // 初始化分类导航
+    function initCategory() {
+      categoryList.innerHTML = '';
+      categories.forEach(category => {
+        const a = document.createElement('a');
+        a.href = 'javascript:;';
+        a.dataset.category = category;
+        a.className = 'nav-item rounded-md px-3 py-2 flex items-center gap-3 font-medium hover:bg-gray-100 dark:hover:bg-gray-800';
+        a.innerHTML = `
+          <i class="fas ${getCategoryIcon(category)} w-5 text-center"></i>
+          <span>${category}</span>
+        `;
+        a.addEventListener('click', () => switchCategory(category));
+        categoryList.appendChild(a);
+      });
+    }
+
+    // 分类对应图标
+    function getCategoryIcon(category) {
+      const iconMap = {
+        '实用工具': 'fa-wrench',
+        '影视资源': 'fa-film',
+        '动漫番剧': 'fa-tv',
+        '音乐听歌': 'fa-music',
+        '阅读电子书': 'fa-book',
+        '在线游戏': 'fa-gamepad'
+      };
+      return iconMap[category] || 'fa-th-large';
+    }
+
+    // 渲染工具列表
+    function renderTools(list) {
+      toolList.innerHTML = '';
+      if (list.length === 0) {
+        emptyTip.classList.remove('hidden');
+        return;
+      }
+      emptyTip.classList.add('hidden');
+      list.forEach(item => {
+        const div = document.createElement('div');
+        div.className = 'bg-white dark:bg-gray-900 border border-gray-200 dark:border-gray-800 rounded-lg p-4 card-hover';
+        div.innerHTML = `
+          <a href="${item.link}" target="_blank" rel="noopener noreferrer" class="block h-full">
+            <div class="flex items-start gap-3">
+              <div class="w-10 h-10 rounded-lg bg-primary/10 flex items-center justify-center text-primary text-xl flex-shrink-0">
+                <i class="fas ${item.icon}"></i>
+              </div>
+              <div class="flex-1 min-w-0">
+                <h3 class="font-bold text-lg mb-1 truncate">${item.name}</h3>
+                <p class="text-sm text-gray-500 dark:text-gray-400 line-clamp-2">${item.desc}</p>
+              </div>
+            </div>
+          </a>
+        `;
+        toolList.appendChild(div);
+      });
+    }
+
+    // 切换分类
+    function switchCategory(category) {
+      // 更新导航激活状态
+      for (let item of navItems) {
+        item.classList.remove('nav-active');
+        if (item.dataset.category === category) {
+          item.classList.add('nav-active');
+        }
+      }
+      // 更新标题
+      categoryTitle.innerText = category === 'all' ? '全部工具' : category;
+      // 过滤数据
+      const filterList = category === 'all' ? toolData : toolData.filter(item => item.category === category);
+      renderTools(filterList);
+      // 移动端关闭侧边栏
+      sidebar.classList.add('-translate-x-full');
+      overlay.classList.add('hidden');
+    }
+
+    // 搜索功能
+    function handleSearch(keyword) {
+      const lowerKeyword = keyword.toLowerCase().trim();
+      const filterList = toolData.filter(item => 
+        item.name.toLowerCase().includes(lowerKeyword) || 
+        item.desc.toLowerCase().includes(lowerKeyword) ||
+        item.category.toLowerCase().includes(lowerKeyword)
+      );
+      // 取消分类激活
+      for (let item of navItems) {
+        item.classList.remove('nav-active');
+      }
+      categoryTitle.innerText = keyword ? `搜索结果：${keyword}` : '全部工具';
+      renderTools(filterList);
+    }
+
+    // 主题切换
+    function initTheme() {
+      if (localStorage.getItem('theme') === 'dark' || 
+          (!localStorage.getItem('theme') && window.matchMedia('(prefers-color-scheme: dark)').matches)) {
+        document.documentElement.classList.add('dark');
+      } else {
+        document.documentElement.classList.remove('dark');
+      }
+    }
+
+    // ===================== 3. 事件绑定 =====================
+    // 页面加载初始化
+    window.addEventListener('DOMContentLoaded', () => {
+      initCategory();
+      switchCategory('all');
+      initTheme();
+    });
+
+    // 全部分类点击
+    document.querySelector('[data-category="all"]').addEventListener('click', () => switchCategory('all'));
+
+    // 搜索事件
+    searchInput.addEventListener('input', (e) => handleSearch(e.target.value));
+    mobileSearchInput.addEventListener('input', (e) => handleSearch(e.target.value));
+
+    // 移动端菜单切换
+    menuToggle.addEventListener('click', () => {
+      sidebar.classList.toggle('-translate-x-full');
+      overlay.classList.toggle('hidden');
+    });
+
+    overlay.addEventListener('click', () => {
+      sidebar.classList.add('-translate-x-full');
+      overlay.classList.add('hidden');
+    });
+
+    // 移动端搜索切换
+    mobileSearchToggle.addEventListener('click', () => {
+      mobileSearch.classList.toggle('hidden');
+    });
+
+    // 主题切换事件
+    themeToggle.addEventListener('click', () => {
+      if (document.documentElement.classList.contains('dark')) {
+        document.documentElement.classList.remove('dark');
+        localStorage.setItem('theme', 'light');
+      } else {
+        document.documentElement.classList.add('dark');
+        localStorage.setItem('theme', 'dark');
+      }
+    });
+  </script>
+</body>
+</html>
